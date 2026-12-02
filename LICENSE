@@ -1,0 +1,82 @@
+CellCrack - licenses
+====================
+
+1. CODE (everything in this repository that is not listed under 2. or 3.)
+--------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2026 CellCrack contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Code submitted through pull requests into submissions/ is contributed under
+the same MIT License.
+
+
+2. TRACK 1 DATA - tracks/track-1-aging/ (train.csv, test.csv, sample_submission.csv)
+------------------------------------------------------------------------------------
+Source: Centers for Disease Control and Prevention (CDC), National Center for
+Health Statistics (NCHS).
+  - National Health and Nutrition Examination Survey (NHANES), survey cycles
+    1999-2000 to 2017-2018. https://wwwn.cdc.gov/nchs/nhanes/
+  - NCHS 2019 Public-Use Linked Mortality Files.
+    https://www.cdc.gov/nchs/data-linkage/mortality-public.htm
+
+Status: works of the United States Government, in the public domain in the
+United States. No license is required. Citation as requested by NCHS:
+  Centers for Disease Control and Prevention, National Center for Health
+  Statistics. National Health and Nutrition Examination Survey Data.
+  Hyattsville, MD: U.S. Department of Health and Human Services.
+
+Changes made by CellCrack: selection of adults and of 47 variables, unit
+harmonisation across survey cycles, removal of respondent and survey-cycle
+identifiers, new random row identifiers, shuffled row order, a small random
+jitter on the numeric test features. The CDC and NCHS did not review or
+endorse this derived data set. In line with the NCHS data use terms, do not
+attempt to identify any person in these files.
+
+The baseline in tracks/track-1-aging/baseline.py implements PhenoAge as
+published in: Levine ME et al., "An epigenetic biomarker of aging for lifespan
+and healthspan", Aging (Albany NY) 2018;10(4):573-591.
+
+
+3. TRACK 2 DATA - tracks/track-2-cancer/ (cells_train.parquet, cells_test.parquet,
+   drugs.parquet, y_train.csv, sample_submission.csv)
+------------------------------------------------------------------------------------
+Source: Broad Institute of MIT and Harvard, Cancer Dependency Map (DepMap).
+https://depmap.org/portal/
+  - PRISM Repurposing 19Q4, primary screen (replicate-collapsed log fold
+    change). Corsello SM et al., "Discovering the anticancer potential of
+    non-oncology drugs by systematic viability profiling", Nature Cancer
+    2020;1:235-248. https://doi.org/10.6084/m9.figshare.9393293
+  - DepMap Public 23Q2 (gene expression, hotspot and damaging mutations, model
+    annotation). DepMap, Broad (2023). https://doi.org/10.6084/m9.figshare.22765112
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+The derived files in tracks/track-2-cancer/ are distributed under the same
+CC BY 4.0 license. If you reuse them, credit the Broad Institute DepMap as
+above and state that the data were modified.
+
+Changes made by CellCrack: selection of cell lines, of 300 approved drugs, of
+the 2,000 most variable genes and of 107 recurrent mutation flags; Morgan
+fingerprints computed from the drug structures; removal of cell line and
+compound identifiers, names and tissue annotation; new random identifiers; a
+small random jitter on the test expression values. The Broad Institute did not
+review or endorse this derived data set.

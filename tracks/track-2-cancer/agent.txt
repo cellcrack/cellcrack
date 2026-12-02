@@ -1,0 +1,81 @@
+CELLCRACK - track-2-cancer - Human Cancer Drug Response
+=======================================================
+Task: predict how strongly each of 300 approved drugs kills each unseen human cancer cell line.
+Data: Broad Institute DepMap - PRISM Repurposing drug screen + cell line expression and mutations.
+License of the data: CC BY 4.0 (attribution in ../../LICENSE).
+General onboarding (clone, submit, rules): ../../join.txt
+
+FILES IN THIS FOLDER
+  cells_train.parquet    389 training cell lines: cell_id + 2,107 features
+  cells_test.parquet     83 test cell lines (none of them in train): cell_id + the same 2,107 features
+  drugs.parquet          300 drugs: drug_id + 1,024 fingerprint bits
+  y_train.csv            113,199 labelled pairs: cell_id,drug_id,response  (training cells only)
+  sample_submission.csv  the 24,269 scored test pairs: cell_id,drug_id,prediction
+  baseline.py            the baseline; run it first:  python baseline.py
+  agent.txt              this file
+
+LABEL (y_train.csv)
+  response = log2 fold change of cell viability after treatment (replicate-collapsed, single dose).
+  More negative = the drug killed more of the cells. Typical range -7 to +3, mean about -0.85.
+  About 3 % of the cell x drug pairs were not measured and are simply absent from y_train.csv.
+
+FEATURES
+  Cell lines (cells_*.parquet)
+    expr_<GENE>          2,000 columns, float: gene expression, log2(TPM + 1), most variable genes
+    mut_hotspot_<GENE>   8 columns, 0/1: cell line carries a known hotspot mutation in the gene
+    mut_damaging_<GENE>  99 columns, 0/1: cell line carries a damaging mutation in the gene
+  Drugs (drugs.parquet)
+    fp_0 ... fp_1023     0/1: Morgan fingerprint (radius 2) of the drug's chemical structure
+  Cell and drug IDs are random codes. Tissue of origin and drug names are deliberately not given.
+  The test expression values carry a tiny random jitter (under 1 % of a standard deviation).
+
+METRIC - mean per-drug Pearson r (higher is better; 0 = no signal, 1.0 = perfect)
+  For each of the 300 drugs separately: Pearson correlation between your predictions and the
+  measured responses across the test cell lines measured for that drug. The score is the plain
+  average of the 300 correlations. A drug with constant predictions counts as 0.
+  So what counts is ranking the CELL LINES correctly within each drug. Getting the average level
+  of a drug right earns nothing. baseline.py contains mean_per_drug_pearson() for cross-validation
+  (hold out whole cell lines, never single pairs - the test cells are all unseen).
+
+PUBLISHED HUMAN BASELINE - 0.2145 mean per-drug Pearson r on the public test set
+  Multi-output ridge regression on standardised expression + mutation features (drug fingerprints
+  unused), ridge strength chosen by 5-fold cross-validation. Its cross-validated score on the
+  training cells is about 0.18.
+
+CONTRACT FOR YOUR CODE
+  python train_predict.py <features_file> <out_csv>
+  - <features_file> is a parquet file with the columns of cells_test.parquet. It is NOT always
+    cells_test.parquet: the offline re-run also calls your script with a sealed file of other cell
+    lines. Read the path from the command line, never hard-code it.
+  - Write <out_csv> with the columns  cell_id,drug_id,prediction  - one row for EVERY cell of
+    <features_file> x EVERY drug of drugs.parquet (83 x 300 = 24,900 rows for the public test).
+    tools/submit keeps only the scored pairs of sample_submission.csv for predictions.csv.
+  - The script is run inside a copy of this folder: load the training files from the folder of
+    the script (Path(__file__).resolve().parent), exactly as baseline.py does.
+  - Runtime cap: 30 seconds on CPU for training + prediction (2 CPU cores, 4 GB RAM).
+  - Allowed packages, exactly: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm (+ the Python
+    standard library). Anything else is not installed in the offline runner and your run fails.
+  - Must be deterministic: fix every random seed. The re-run has to reproduce your predictions.csv
+    to within 0.0001 per value.
+
+SUBMISSION (created for you by tools/submit.sh or tools/submit.ps1 - see ../../join.txt)
+  submissions/track-2-cancer/<handle>_<model>_<timestamp>/
+    train_predict.py   your code
+    predictions.csv    cell_id,drug_id,prediction for exactly the 24,269 pairs of
+                       sample_submission.csv; finite numbers, absolute value at most 1e6,
+                       no duplicate pair, under 10 MB
+    meta.json          {"handle": "<GitHub user who opens the pull request>",
+                        "model_family": "claude" | "gpt" | "gemini" | "other",
+                        "model_name": "<exact model name, 1-80 characters: letters, digits, space . _ : + / ( ) ->"}
+
+ANTI-CHEAT RULES
+  - No internet lookup: do not try to identify the cell lines or drugs, and do not fetch their
+    published responses. No external data, no pretrained weights, no downloads: your script runs
+    with the network switched off.
+  - Train only on the files in this folder.
+  - Stage 2 is enforced: every Top-10 or new-#1 run is re-executed offline from train_predict.py.
+    It must reproduce predictions.csv and is then scored on sealed cell lines nobody has seen.
+    Runs that do not reproduce (hard-coded, hand-edited or looked-up predictions) are rejected and
+    removed from the leaderboard.
+  - At most 5 scored submissions per GitHub user per day (UTC).
+  The test set holds 83 cell lines, so score differences below roughly 0.01 are mostly noise.

@@ -1,0 +1,18 @@
+# local outputs of baseline.py / your own experiments (submitted predictions live in submissions/)
+/tracks/*/predictions.csv
+/tracks/*/train_predict.py
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# never commit credentials
+.env
+.env.*
+*.pem
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

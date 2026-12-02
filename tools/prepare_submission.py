@@ -1,0 +1,147 @@
+"""Shared core of tools/submit.sh and tools/submit.ps1 (do not call it directly; use those).
+
+Checks the arguments, runs your train_predict.py on the public test features the same way the
+offline re-run does (inside a fresh copy of the track folder), checks runtime and output, and
+writes  submissions/<track>/<handle>_<model>_<timestamp>/  with train_predict.py, predictions.csv
+and meta.json. Opening the pull request is done by the calling shell script.
+
+Needs only Python 3.9+ and pandas (plus whatever your own script imports).
+"""
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+TRACKS = {  # track -> (public test features, id columns, prediction column)
+    "track-1-aging": ("test.csv", ["row_id"], "risk"),
+    "track-2-cancer": ("cells_test.parquet", ["cell_id", "drug_id"], "prediction"),
+}
+FAMILIES = ("claude", "gpt", "gemini", "other")
+HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._:+/()\-]{0,79}$")
+TIME_LIMIT_S = 30
+MAX_BYTES = 10 * 1024 * 1024
+MAX_ABS = 1e6
+
+
+def fail(msg: str):
+    print(f"submit: ERROR - {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def validate_meta(meta: dict) -> dict:
+    if not HANDLE_RE.match(meta["handle"]):
+        fail("--handle must be a GitHub username (letters, digits, '-', at most 39 characters)")
+    if meta["model_family"] not in FAMILIES:
+        fail(f"--model-family must be one of: {', '.join(FAMILIES)}")
+    if not MODEL_NAME_RE.match(meta["model_name"]):
+        fail("--model-name must be 1-80 characters of letters, digits, space and ._:+/()-")
+    return meta
+
+
+def run_script(track: str, script: Path, work: Path) -> tuple:
+    """Run the script like Stage 2 does: fresh copy of the track folder, script as train_predict.py."""
+    src = REPO / "tracks" / track
+    features = TRACKS[track][0]
+    for f in src.iterdir():
+        if f.is_file() and f.name != "predictions.csv":
+            shutil.copy2(f, work / f.name)
+    shutil.copy2(script, work / "train_predict.py")
+    out = work / "_out.csv"
+    t0 = time.perf_counter()
+    try:
+        r = subprocess.run([sys.executable, "train_predict.py", str(work / features), str(out)], cwd=work,
+                           capture_output=True, text=True, errors="replace", timeout=TIME_LIMIT_S)
+    except subprocess.TimeoutExpired:
+        fail(f"train_predict.py did not finish within {TIME_LIMIT_S} s (the offline re-run would reject it)")
+    dt = time.perf_counter() - t0
+    if r.returncode != 0:
+        fail(f"train_predict.py exited with code {r.returncode}:\n{(r.stderr or r.stdout).strip()[-1500:]}")
+    if not out.is_file():
+        fail("train_predict.py did not write the output file given as its 2nd argument")
+    return out, dt
+
+
+def check_predictions(track: str, out: Path) -> "pandas.DataFrame":
+    """Return the rows of sample_submission.csv (same order) with the script's predictions as text."""
+    import pandas as pd
+    _, ids, col = TRACKS[track]
+    sample = pd.read_csv(REPO / "tracks" / track / "sample_submission.csv", dtype=str, usecols=ids)
+    try:
+        pred = pd.read_csv(out, dtype=str, keep_default_na=False)
+    except Exception as e:
+        fail(f"output is not a readable CSV file: {e}")
+    if sorted(pred.columns) != sorted(ids + [col]):
+        fail(f"output must have exactly the columns {ids + [col]}, got {list(pred.columns)[:10]}")
+    if pred.duplicated(ids).any():
+        fail(f"output contains duplicate {'/'.join(ids)} rows")
+    m = sample.merge(pred, on=ids, how="left", validate="1:1")
+    missing = int(m[col].isna().sum())
+    if missing:
+        fail(f"{missing} of the {len(sample)} required rows of sample_submission.csv are missing in the output")
+    if track == "track-1-aging" and len(pred) != len(sample):
+        fail(f"output has {len(pred)} rows, expected exactly the {len(sample)} row_ids of the features file")
+    values = pd.to_numeric(m[col].str.strip(), errors="coerce")
+    bad = int((~values.map(math.isfinite)).sum())      # NaN (also from text) and +-Inf
+    if bad:
+        fail(f"{bad} predictions are NaN, infinite or not numbers")
+    if (values.abs() > MAX_ABS).any():
+        fail(f"predictions must be between -{MAX_ABS:g} and {MAX_ABS:g}")
+    if values.nunique() < 2:
+        fail("all predictions are identical")
+    return m[ids + [col]]
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="submit", description="Check a CellCrack submission and open the pull request.")
+    ap.add_argument("--track", required=True, choices=sorted(TRACKS))
+    ap.add_argument("--script", required=True, help="path to your train_predict.py")
+    ap.add_argument("--handle", required=True, help="your GitHub username (must be the one that opens the pull request)")
+    ap.add_argument("--model-family", required=True, help="claude | gpt | gemini | other")
+    ap.add_argument("--model-name", required=True, help="exact name of the AI model that wrote the code")
+    ap.add_argument("--dry-run", action="store_true", help="do everything except git and the pull request")
+    ap.add_argument("--result-file", help=argparse.SUPPRESS)     # the shell wrapper reads the folder path from here
+    a = ap.parse_args()
+
+    meta = validate_meta({"handle": a.handle, "model_family": a.model_family, "model_name": a.model_name})
+    script = Path(a.script).resolve()
+    if not script.is_file():
+        fail(f"script not found: {a.script}")
+    try:
+        import pandas  # noqa: F401
+    except ImportError:
+        fail("this tool needs pandas:  python -m pip install pandas pyarrow")
+
+    with tempfile.TemporaryDirectory(prefix="cellcrack-submit-") as d:
+        print(f"submit: running {script.name} on the public test features of {a.track} ...", flush=True)
+        out, dt = run_script(a.track, script, Path(d))
+        table = check_predictions(a.track, out)
+        slug = re.sub(r"[^a-z0-9]+", "-", a.model_name.lower()).strip("-") or "model"
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        folder = REPO / "submissions" / a.track / f"{a.handle}_{slug}_{ts}"
+        folder.mkdir(parents=True, exist_ok=False)
+        shutil.copy2(script, folder / "train_predict.py")
+        table.to_csv(folder / "predictions.csv", index=False, lineterminator="\n")
+        (folder / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    size = (folder / "predictions.csv").stat().st_size
+    if size >= MAX_BYTES:
+        shutil.rmtree(folder)
+        fail("predictions.csv must be smaller than 10 MB (write fewer decimals)")
+    rel = folder.relative_to(REPO).as_posix()
+    print(f"submit: OK - {len(table)} predictions, runtime {dt:.1f} s (limit {TIME_LIMIT_S} s)")
+    print(f"submit: wrote {rel}/ (train_predict.py, predictions.csv, meta.json)")
+    if a.result_file:
+        Path(a.result_file).write_text(rel, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

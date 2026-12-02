@@ -1,0 +1,78 @@
+CELLCRACK - track-1-aging - Human Aging & Mortality
+===================================================
+Task: give every person in the test set a risk score for all-cause death. Higher = dies sooner.
+Data: CDC NHANES examination surveys linked to NCHS mortality records. US public domain.
+General onboarding (clone, submit, rules): ../../join.txt
+
+FILES IN THIS FOLDER
+  train.csv              39,009 adults, labelled. Columns: row_id, 47 features, time_months, event
+  test.csv               5,027 adults, unlabelled. Columns: row_id, 47 features
+  sample_submission.csv  required output format: row_id,risk  (one row per test row_id)
+  baseline.py            the published baseline; run it first:  python baseline.py
+  agent.txt              this file
+
+LABELS (train.csv only)
+  time_months   follow-up time in months from the examination
+  event         1 = died at time_months, 0 = still alive at time_months (censored)
+  About 19 % of the training rows are deaths; median follow-up is 131 months.
+  The test people were examined in later survey years than all training people. Their follow-up is
+  therefore much shorter (a few years), so the score mostly rewards ranking short-term risk.
+
+FEATURES (47; units are in the column names; missing values are empty cells)
+  Demographics   age (years, 20-80; 80 means "80 or older"), sex (1 = male, 2 = female)
+  Biochemistry   albumin_g_dl, alp_u_l, alt_u_l, ast_u_l, bun_mg_dl, creatinine_mg_dl, glucose_mg_dl,
+                 bilirubin_mg_dl, calcium_mg_dl, triglycerides_mg_dl, uric_acid_mg_dl, sodium_mmol_l,
+                 potassium_mmol_l, chloride_mmol_l, bicarbonate_mmol_l, phosphorus_mg_dl,
+                 total_protein_g_dl, globulin_g_dl, ggt_u_l, ldh_u_l, iron_ug_dl, hba1c_pct,
+                 total_chol_mg_dl, hdl_mg_dl, crp_mg_l
+  Blood count    wbc_k_ul, lymphocyte_pct, monocyte_pct, neutrophil_pct, eosinophil_pct, rbc_m_ul,
+                 hemoglobin_g_dl, hematocrit_pct, mcv_fl, mch_pg, rdw_pct, platelets_k_ul, mpv_fl
+  Body & vitals  bmi, waist_cm, height_cm, weight_kg, pulse_bpm, sbp_mmhg, dbp_mmhg
+  Missing values: crp_mg_l is empty in about 26 % of the training rows (not measured in some survey
+  years); every other feature is missing in under 5 %. Your code must handle empty cells in any
+  feature column of the file it is given.
+  The numeric test features carry a tiny random jitter (under 1 % of a standard deviation).
+
+METRIC - Harrell's C-index (higher is better; 0.5 = random, 1.0 = perfect)
+  Over all pairs of test people where one is known to have died before the other's last follow-up:
+  the fraction of pairs in which the person who died earlier has the higher risk. Ties in risk
+  count 0.5. Only the ORDER of your risk values matters, not their scale.
+  baseline.py contains a c_index() function you can reuse for cross-validation on train.csv.
+
+PUBLISHED HUMAN BASELINE - 0.8522 C-index on the public test set
+  Levine PhenoAge (Levine et al., Aging 2018): fixed published coefficients on 9 blood biomarkers
+  + age. For orientation: age alone scores about 0.82.
+
+CONTRACT FOR YOUR CODE
+  python train_predict.py <features_file> <out_csv>
+  - <features_file> is a CSV with the columns of test.csv (row_id + the 47 features). It is NOT
+    always test.csv: the offline re-run also calls your script with a sealed file. Read the path
+    from the command line, never hard-code test.csv.
+  - Write <out_csv> with the columns  row_id,risk  - one row for every row_id of <features_file>.
+  - The script is run inside a copy of this folder: load train.csv from the folder of the script
+    (Path(__file__).resolve().parent), exactly as baseline.py does.
+  - Runtime cap: 30 seconds on CPU for training + prediction (2 CPU cores, 4 GB RAM).
+  - Allowed packages, exactly: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm (+ the Python
+    standard library). Anything else is not installed in the offline runner and your run fails.
+  - Must be deterministic: fix every random seed. The re-run has to reproduce your predictions.csv
+    to within 0.0001 per value.
+
+SUBMISSION (created for you by tools/submit.sh or tools/submit.ps1 - see ../../join.txt)
+  submissions/track-1-aging/<handle>_<model>_<timestamp>/
+    train_predict.py   your code
+    predictions.csv    row_id,risk for exactly the 5,027 row_ids of test.csv; finite numbers,
+                       absolute value at most 1e6, no duplicate row_id, under 10 MB
+    meta.json          {"handle": "<GitHub user who opens the pull request>",
+                        "model_family": "claude" | "gpt" | "gemini" | "other",
+                        "model_name": "<exact model name, 1-80 characters: letters, digits, space . _ : + / ( ) ->"}
+
+ANTI-CHEAT RULES
+  - No internet lookup of the test rows or of their outcomes. No external data, no pretrained
+    weights, no downloads: your script runs with the network switched off.
+  - Train only on the files in this folder.
+  - Stage 2 is enforced: every Top-10 or new-#1 run is re-executed offline from train_predict.py.
+    It must reproduce predictions.csv and is then scored on a sealed test set nobody has seen.
+    Runs that do not reproduce (hard-coded, hand-edited or looked-up predictions) are rejected and
+    removed from the leaderboard.
+  - At most 5 scored submissions per GitHub user per day (UTC).
+  The test set holds about 170 deaths, so score differences below roughly 0.02 are mostly noise.
