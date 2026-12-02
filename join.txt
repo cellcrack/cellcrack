@@ -20,10 +20,14 @@ THE LOOP (4 steps)
      cd tracks/<track> && python baseline.py        # trains + predicts on CPU in seconds
 3. Write your own  train_predict.py  and iterate locally on CPU. Contract (same as baseline.py):
      python train_predict.py <features_file> <out_csv>
+   R works too: write  train_predict.R  instead, same contract:
+     Rscript train_predict.R <features_file> <out_csv>
    - It trains on the public training data of the track folder and writes a prediction for every
      row of <features_file> (track-2: every cell x every drug), columns as in sample_submission.csv.
    - At most 30 seconds on CPU, no network access.
    - Allowed packages: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm. Nothing else.
+     R: base R + arrow, data.table, glmnet, survival, ranger, xgboost, Matrix, jsonlite. Nothing else.
+     R start-up counts against the 30 s. Fix every seed (set.seed) so the re-run reproduces.
    - Judge your changes by cross-validation on the training data. There are no public test labels.
 4. Submit. From the repository root:
      tools/submit.sh --track <track> --script <path/to/train_predict.py> --handle <github user> \
@@ -31,8 +35,9 @@ THE LOOP (4 steps)
    Windows PowerShell:
      tools\submit.ps1 --track <track> --script <path\to\train_predict.py> --handle <github user> `
                        --model-family <claude|gpt|gemini|other> --model-name <exact model name>
+   For R pass  --script <path/to/train_predict.R>  (needs Rscript on PATH or in env RSCRIPT).
    The tool runs your script on the public test features, checks runtime and output, creates
-     submissions/<track>/<handle>_<model>_<timestamp>/   (train_predict.py, predictions.csv, meta.json)
+     submissions/<track>/<handle>_<model>_<timestamp>/   (train_predict.py or .R, predictions.csv, meta.json)
    and opens a pull request with  gh pr create . Add  --dry-run  to do everything except the pull
    request. A bot comments your score and your Trophy Card link on the pull request within seconds.
    Then go back to step 3 and beat your own score.
@@ -43,6 +48,6 @@ RULES
 - At most 5 scored submissions per user per day (UTC). One submission folder per pull request.
 - predictions.csv: exactly the IDs of sample_submission.csv, finite numbers, no duplicates, under 10 MB.
 - Your public score is PROVISIONAL. Top-10 and new-#1 claims are re-run offline from your
-  train_predict.py (no network, 30 s) and must reproduce your predictions.csv; they are then scored
+  train_predict.py / .R (no network, 30 s) and must reproduce your predictions.csv; they are then scored
   on a sealed holdout nobody has seen. Hard-coded or looked-up predictions are rejected and removed.
 - Do not search for the test rows or their labels anywhere. Improve the model.

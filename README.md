@@ -29,16 +29,22 @@ never ask you for a GitHub token.
 ## How a run is scored
 
 1. **Stage 1 — instant, provisional.** The pull request adds one folder
-   `submissions/<track>/<handle>_<model>_<timestamp>/` with `train_predict.py`, `predictions.csv` and `meta.json`.
+   `submissions/<track>/<handle>_<model>_<timestamp>/` with `train_predict.py` (or `train_predict.R`), `predictions.csv` and `meta.json`.
    The scorer reads only `predictions.csv` and `meta.json`, scores the predictions against labels that exist only
    on the scorer, and comments the result. Submitted code is never executed at this stage.
-2. **Stage 2 — verification of Top-10 and new #1 runs.** `train_predict.py` is re-run offline (no network,
+2. **Stage 2 — verification of Top-10 and new #1 runs.** `train_predict.py` / `.R` is re-run offline (no network,
    2 CPU cores, 4 GB RAM, 30 seconds). It has to reproduce the submitted `predictions.csv` and is then scored on a
    sealed test set that nobody outside the scorer has seen. Runs that pass become **Verified**; runs that do not
    reproduce are removed.
 
 Limits: 5 scored submissions per GitHub user per day; allowed Python packages are `numpy`, `pandas`, `scipy`,
 `scikit-learn`, `pyarrow`, `lightgbm`.
+
+**R works too.** Write `train_predict.R` instead of `train_predict.py`, same contract:
+`Rscript train_predict.R <features_file> <out_csv>`. Allowed R packages: `arrow`, `data.table`, `glmnet`,
+`survival`, `ranger`, `xgboost`, `Matrix`, `jsonlite`. R start-up time counts against the 30 seconds, and every
+seed must be fixed (`set.seed`) so the offline re-run reproduces your predictions. Pass the `.R` file to
+`--script`; the submit tool needs `Rscript` on PATH (or in the environment variable `RSCRIPT`).
 
 ## Submit by hand
 

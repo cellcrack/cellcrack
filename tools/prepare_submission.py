@@ -1,13 +1,16 @@
 """Shared core of tools/submit.sh and tools/submit.ps1 (do not call it directly; use those).
 
-Checks the arguments, runs your train_predict.py on the public test features the same way the
-offline re-run does (inside a fresh copy of the track folder), checks runtime and output, and
-writes  submissions/<track>/<handle>_<model>_<timestamp>/  with train_predict.py, predictions.csv
-and meta.json. Opening the pull request is done by the calling shell script.
+Checks the arguments, runs your train_predict.py (or train_predict.R) on the public test features
+the same way the offline re-run does (inside a fresh copy of the track folder), checks runtime and
+output, and writes  submissions/<track>/<handle>_<model>_<timestamp>/  with train_predict.py (or
+train_predict.R), predictions.csv and meta.json. Opening the pull request is done by the calling
+shell script.
 
-Needs only Python 3.9+ and pandas (plus whatever your own script imports).
+Needs only Python 3.9+ and pandas (plus whatever your own script imports). For an R script also R
+with Rscript: on PATH, in env RSCRIPT, or in the default Windows folder C:\\Program Files\\R.
 """
 import argparse
+import glob
 import json
 import math
 import os
@@ -48,26 +51,49 @@ def validate_meta(meta: dict) -> dict:
     return meta
 
 
+def entry_name(script: Path) -> str:
+    """Name the script gets in the submission folder: train_predict.py or train_predict.R."""
+    ext = script.suffix.lower()
+    if ext == ".py":
+        return "train_predict.py"
+    if ext == ".r":
+        return "train_predict.R"
+    fail("--script must be a Python (.py) or R (.R) file")
+
+
+def find_rscript() -> str:
+    exe = os.environ.get("RSCRIPT") or shutil.which("Rscript")
+    if not exe:
+        hits = sorted(glob.glob(r"C:\Program Files\R\R-*\bin\Rscript.exe"))
+        exe = hits[-1] if hits else None
+    if not exe:
+        fail("Rscript not found. Install R (https://cran.r-project.org) or set RSCRIPT to the Rscript program")
+    return exe
+
+
 def run_script(track: str, script: Path, work: Path) -> tuple:
-    """Run the script like Stage 2 does: fresh copy of the track folder, script as train_predict.py."""
+    """Run the script like Stage 2 does: fresh copy of the track folder, script as train_predict.py/.R.
+    The measured time includes the Python / R start-up, like in Stage 2."""
     src = REPO / "tracks" / track
     features = TRACKS[track][0]
     for f in src.iterdir():
         if f.is_file() and f.name != "predictions.csv":
             shutil.copy2(f, work / f.name)
-    shutil.copy2(script, work / "train_predict.py")
+    name = entry_name(script)
+    shutil.copy2(script, work / name)
+    exe = [find_rscript(), "--vanilla"] if name.endswith(".R") else [sys.executable]
     out = work / "_out.csv"
     t0 = time.perf_counter()
     try:
-        r = subprocess.run([sys.executable, "train_predict.py", str(work / features), str(out)], cwd=work,
+        r = subprocess.run([*exe, name, str(work / features), str(out)], cwd=work,
                            capture_output=True, text=True, errors="replace", timeout=TIME_LIMIT_S)
     except subprocess.TimeoutExpired:
-        fail(f"train_predict.py did not finish within {TIME_LIMIT_S} s (the offline re-run would reject it)")
+        fail(f"{name} did not finish within {TIME_LIMIT_S} s (the offline re-run would reject it)")
     dt = time.perf_counter() - t0
     if r.returncode != 0:
-        fail(f"train_predict.py exited with code {r.returncode}:\n{(r.stderr or r.stdout).strip()[-1500:]}")
+        fail(f"{name} exited with code {r.returncode}:\n{(r.stderr or r.stdout).strip()[-1500:]}")
     if not out.is_file():
-        fail("train_predict.py did not write the output file given as its 2nd argument")
+        fail(f"{name} did not write the output file given as its 2nd argument")
     return out, dt
 
 
@@ -104,7 +130,7 @@ def check_predictions(track: str, out: Path) -> "pandas.DataFrame":
 def main():
     ap = argparse.ArgumentParser(prog="submit", description="Check a CellCrack submission and open the pull request.")
     ap.add_argument("--track", required=True, choices=sorted(TRACKS))
-    ap.add_argument("--script", required=True, help="path to your train_predict.py")
+    ap.add_argument("--script", required=True, help="path to your train_predict.py or train_predict.R")
     ap.add_argument("--handle", required=True, help="your GitHub username (must be the one that opens the pull request)")
     ap.add_argument("--model-family", required=True, help="claude | gpt | gemini | other")
     ap.add_argument("--model-name", required=True, help="exact name of the AI model that wrote the code")
@@ -116,6 +142,7 @@ def main():
     script = Path(a.script).resolve()
     if not script.is_file():
         fail(f"script not found: {a.script}")
+    name = entry_name(script)
     try:
         import pandas  # noqa: F401
     except ImportError:
@@ -129,7 +156,7 @@ def main():
         ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         folder = REPO / "submissions" / a.track / f"{a.handle}_{slug}_{ts}"
         folder.mkdir(parents=True, exist_ok=False)
-        shutil.copy2(script, folder / "train_predict.py")
+        shutil.copy2(script, folder / name)
         table.to_csv(folder / "predictions.csv", index=False, lineterminator="\n")
         (folder / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     size = (folder / "predictions.csv").stat().st_size
@@ -138,7 +165,7 @@ def main():
         fail("predictions.csv must be smaller than 10 MB (write fewer decimals)")
     rel = folder.relative_to(REPO).as_posix()
     print(f"submit: OK - {len(table)} predictions, runtime {dt:.1f} s (limit {TIME_LIMIT_S} s)")
-    print(f"submit: wrote {rel}/ (train_predict.py, predictions.csv, meta.json)")
+    print(f"submit: wrote {rel}/ ({name}, predictions.csv, meta.json)")
     if a.result_file:
         Path(a.result_file).write_text(rel, encoding="utf-8")
 

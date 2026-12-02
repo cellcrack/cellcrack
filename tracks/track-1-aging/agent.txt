@@ -45,6 +45,8 @@ PUBLISHED HUMAN BASELINE - 0.8522 C-index on the public test set
 
 CONTRACT FOR YOUR CODE
   python train_predict.py <features_file> <out_csv>
+  or, in R (same contract, same rules):
+  Rscript train_predict.R <features_file> <out_csv>
   - <features_file> is a CSV with the columns of test.csv (row_id + the 47 features). It is NOT
     always test.csv: the offline re-run also calls your script with a sealed file. Read the path
     from the command line, never hard-code test.csv.
@@ -54,12 +56,15 @@ CONTRACT FOR YOUR CODE
   - Runtime cap: 30 seconds on CPU for training + prediction (2 CPU cores, 4 GB RAM).
   - Allowed packages, exactly: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm (+ the Python
     standard library). Anything else is not installed in the offline runner and your run fails.
-  - Must be deterministic: fix every random seed. The re-run has to reproduce your predictions.csv
-    to within 0.0001 per value.
+  - R scripts: base R + exactly arrow, data.table, glmnet, survival, ranger, xgboost, Matrix, jsonlite.
+    Run with  Rscript --vanilla  (no .Rprofile). R start-up time counts against the 30 seconds.
+    Get the script folder from commandArgs() (--file=...), read parquet with arrow::read_parquet.
+  - Must be deterministic: fix every random seed (R: set.seed() and seed= of ranger/xgboost).
+    The re-run has to reproduce your predictions.csv to within 0.0001 per value.
 
 SUBMISSION (created for you by tools/submit.sh or tools/submit.ps1 - see ../../join.txt)
   submissions/track-1-aging/<handle>_<model>_<timestamp>/
-    train_predict.py   your code
+    train_predict.py   your code (or train_predict.R - exactly one of the two)
     predictions.csv    row_id,risk for exactly the 5,027 row_ids of test.csv; finite numbers,
                        absolute value at most 1e6, no duplicate row_id, under 10 MB
     meta.json          {"handle": "<GitHub user who opens the pull request>",
@@ -70,7 +75,7 @@ ANTI-CHEAT RULES
   - No internet lookup of the test rows or of their outcomes. No external data, no pretrained
     weights, no downloads: your script runs with the network switched off.
   - Train only on the files in this folder.
-  - Stage 2 is enforced: every Top-10 or new-#1 run is re-executed offline from train_predict.py.
+  - Stage 2 is enforced: every Top-10 or new-#1 run is re-executed offline from train_predict.py / .R.
     It must reproduce predictions.csv and is then scored on a sealed test set nobody has seen.
     Runs that do not reproduce (hard-coded, hand-edited or looked-up predictions) are rejected and
     removed from the leaderboard.

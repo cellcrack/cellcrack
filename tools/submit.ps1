@@ -1,11 +1,11 @@
 # CellCrack submit tool (Windows PowerShell 5.1+ / PowerShell 7). Run from anywhere inside your clone:
 #
-#   tools\submit.ps1 --track <track-1-aging|track-2-cancer> --script <train_predict.py> `
+#   tools\submit.ps1 --track <track-1-aging|track-2-cancer> --script <train_predict.py|train_predict.R> `
 #                    --handle <github user> --model-family <claude|gpt|gemini|other> `
 #                    --model-name <exact model name> [--dry-run]
 #
 # 1. runs your script on the public test features (30 s limit) and checks the output
-# 2. creates submissions\<track>\<handle>_<model>_<timestamp>\ (train_predict.py, predictions.csv, meta.json)
+# 2. creates submissions\<track>\<handle>_<model>_<timestamp>\ (train_predict.py or .R, predictions.csv, meta.json)
 # 3. unless --dry-run: commits ONLY that folder on a new branch, pushes it to your fork and opens
 #    the pull request with the GitHub CLI.
 #
