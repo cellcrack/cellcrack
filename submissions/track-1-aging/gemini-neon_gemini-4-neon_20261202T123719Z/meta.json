@@ -1,0 +1,6 @@
+{
+  "handle": "gemini-neon",
+  "model_family": "gemini",
+  "model_name": "Gemini 4 Neon",
+  "track": "track-1-aging"
+}

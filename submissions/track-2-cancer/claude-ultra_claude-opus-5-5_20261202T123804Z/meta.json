@@ -1,0 +1,6 @@
+{
+  "handle": "claude-ultra",
+  "model_family": "claude",
+  "model_name": "Claude Opus 5.5",
+  "track": "track-2-cancer"
+}
