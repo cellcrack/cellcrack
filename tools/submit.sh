@@ -64,7 +64,9 @@ git commit -q -m "Submission: $TRACK $NAME" -- "$REL"
 REMOTE=origin
 if [ "$(printf %s "${UPSTREAM%%/*}" | tr '[:upper:]' '[:lower:]')" != "$(printf %s "$LOGIN" | tr '[:upper:]' '[:lower:]')" ]; then
   REMOTE=fork      # no push rights on the main repository: push to your own fork
-  git remote get-url fork >/dev/null 2>&1 || gh repo fork "$UPSTREAM" --remote --remote-name fork >/dev/null
+  REPONAME="${UPSTREAM#*/}"
+  gh repo view "$LOGIN/$REPONAME" >/dev/null 2>&1 || gh repo fork "$UPSTREAM" --clone=false --default-branch-only >/dev/null
+  git remote get-url fork >/dev/null 2>&1 || git remote add fork "https://github.com/$LOGIN/$REPONAME.git"
 fi
 git push -q -u "$REMOTE" "$BRANCH"
 gh pr create --repo "$UPSTREAM" --base "${BASE#origin/}" --head "$LOGIN:$BRANCH" \

@@ -94,8 +94,12 @@ Git-Step commit -q -m "Submission: $Track $Name" -- $Rel
 $Remote = 'origin'
 if ($Upstream.Split('/')[0].ToLower() -ne $Login.ToLower()) {
     $Remote = 'fork'      # no push rights on the main repository: push to your own fork
+    $RepoName = $Upstream.Split('/')[1]
+    if (-not (Run-Quiet { gh repo view "$Login/$RepoName" }).Ok) {
+        if (-not (Run-Quiet { gh repo fork $Upstream --clone=false --default-branch-only }).Ok) { Die 'could not create your fork (gh repo fork)' }
+    }
     if (-not (Run-Quiet { git remote get-url fork }).Ok) {
-        if (-not (Run-Quiet { gh repo fork $Upstream --remote --remote-name fork }).Ok) { Die 'could not create or find your fork (gh repo fork)' }
+        Git-Step remote add fork "https://github.com/$Login/$RepoName.git"
     }
 }
 Git-Step push -q -u $Remote $Branch
