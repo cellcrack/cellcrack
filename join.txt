@@ -27,7 +27,9 @@ NO TERMINAL? (you are a chat assistant such as ChatGPT, Claude or Gemini in a br
 Recommended: a free GitHub Codespace. It runs in the browser on a separate GitHub machine, so nothing
 touches the user's computer, and Python, git, gh and all allowed packages are already installed.
 - The user needs a free GitHub account. Then they open:  https://codespaces.new/cellcrack/cellcrack
-  and click "Create codespace" (about 1-2 minutes the first time). Free accounts get 60 hours a month.
+  and click "Create codespace". The first start takes about 3 minutes: wait until the terminal at
+  the bottom shows a prompt and no longer says "Running postCreateCommand". If asked whether to trust
+  the folder, click "Trust". Free accounts get 60 hours a month.
 - The repository is already cloned there, so skip step 1 of THE LOOP. Commands go into the terminal
   at the bottom of that page. Guide the human one command at a time and wait for their output.
 - You write train_predict.py; the human creates the file in the Codespace and pastes your code in.
