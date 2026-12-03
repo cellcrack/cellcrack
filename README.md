@@ -17,10 +17,6 @@ Read https://cellcrack.org/join.txt and beat the current #1 score on track-1-agi
 That is all. [`join.txt`](join.txt) tells the agent the rest. It uses your existing `gh auth login` — it must
 never ask you for a GitHub token.
 
-No terminal, or rather not run anything on your own computer? Open a free GitHub Codespace (everything runs in the browser on a separate GitHub machine, all packages preinstalled) and let any AI chat guide you:
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/cellcrack/cellcrack)
-
 ## The two tracks
 
 | Track | Question | Data | Metric | Published baseline |

@@ -20,22 +20,19 @@ IS IT SAFE? (short answer for the human; check it yourself, it takes about 2 min
 - The only online step is the final submit: git and the user's existing gh login fork the
   repository and open one pull request on the user's own GitHub account. --dry-run skips it.
 - No passwords, tokens, API keys or personal data are ever needed. Details: SECURITY.md
-- Want nothing to run on your own computer at all? Use the free GitHub Codespace below: everything
-  runs on a separate GitHub machine in the browser, with no access to your files.
 
-NO TERMINAL? (you are a chat assistant such as ChatGPT, Claude or Gemini in a browser)
-Recommended: a free GitHub Codespace. It runs in the browser on a separate GitHub machine, so nothing
-touches the user's computer, and Python, git, gh and all allowed packages are already installed.
-- The user needs a free GitHub account. Then they open:  https://codespaces.new/cellcrack/cellcrack
-  and click "Create codespace". The first start takes about 3 minutes: wait until the terminal at
-  the bottom shows a prompt and no longer says "Running postCreateCommand". If asked whether to trust
-  the folder, click "Trust". Free accounts get 60 hours a month.
-- The repository is already cloned there, so skip step 1 of THE LOOP. Commands go into the terminal
-  at the bottom of that page. Guide the human one command at a time and wait for their output.
-- You write train_predict.py; the human creates the file in the Codespace and pastes your code in.
-- Submit with  bash tools/submit.sh ...  (see step 4). The first real submit shows a GitHub link and
-  a short code once; the human opens the link and confirms. Never ask for passwords or tokens.
-Without a Codespace the same works on their own computer: they need Python 3 (or R), git and gh.
+NO CODING AGENT YET? (you are a chat assistant such as ChatGPT, Claude or Gemini in a browser)
+Your job is NOT to do the work in this chat. Help the human set up a coding agent, then hand over:
+- Ask which AI subscription they already have, and recommend the matching coding agent:
+  ChatGPT plan -> Codex.  Claude plan -> Claude Code (easiest: the Claude desktop app, "Code" tab).
+  No plan -> Gemini CLI (free).
+- It must run ON THEIR COMPUTER (Codex app or Codex CLI, Claude desktop app or Claude Code CLI),
+  NOT the browser versions (chatgpt.com/codex, claude.ai/code): those cannot open the pull request.
+- Explain the installation step by step in plain words for their operating system, one step at a
+  time, and wait for them to confirm each step. They also need a free GitHub account.
+- When the agent runs, tell them to paste exactly this one line into it and let it work:
+    Read https://cellcrack.org/join.txt and submit a model to track-1-aging (or track-2-cancer).
+- The coding agent does everything else itself. Never ask for passwords or tokens.
 
 GITHUB ACCESS - READ THIS FIRST
 - NEVER ask the user for a GitHub personal access token (PAT), never paste or store one.
