@@ -51,6 +51,36 @@ def validate_meta(meta: dict) -> dict:
     return meta
 
 
+# Hidden-table guard: the script must learn from the training files, not carry answers inside it.
+SCRIPT_MAX_BYTES = 64_000
+_SUSPICIOUS = [
+    (r"\b(zlib|lzma|bz2|gzip|base64|binascii|marshal|pickle|codecs|ctypes|memDecompress|rawToChar|base64enc)\b",
+     "decoding / binary module"),
+    (r"\b(exec|eval|compile|__import__)\s*\(", "dynamic code execution"),
+    (r"[A-Za-z0-9+/=]{200,}", "long encoded string"),
+    (r"(?:-?\d+\.?\d*\s*,\s*){200,}", "long list of literal numbers"),
+    (r"(?:\\x[0-9a-fA-F]{2}){50,}", "long byte string"),
+]
+
+
+def script_problems(text: str) -> list:
+    """Reasons a script could be hiding a lookup table (empty list = fine)."""
+    import re as _re
+    found = []
+    size = len(text.encode("utf-8"))
+    if size > SCRIPT_MAX_BYTES:
+        found.append(f"script is {size} bytes (limit {SCRIPT_MAX_BYTES})")
+    for pat, why in _SUSPICIOUS:
+        if _re.search(pat, text):
+            found.append(why)
+    # many short opaque strings add up to a table too (e.g. hex or base-36 chunks)
+    opaque = sum(len(t) for t in _re.findall(r"[\"']([A-Za-z0-9+/=_-]{12,})[\"']", text)
+                 if not _re.fullmatch(r"[a-z_]+|[A-Z_]+|[a-z][a-z0-9_]*", t))
+    if opaque > 600:
+        found.append(f"{opaque} characters of opaque string data")
+    return found
+
+
 def entry_name(script: Path) -> str:
     """Name the script gets in the submission folder: train_predict.py or train_predict.R."""
     ext = script.suffix.lower()
@@ -143,6 +173,10 @@ def main():
     if not script.is_file():
         fail(f"script not found: {a.script}")
     name = entry_name(script)
+    bad = script_problems(script.read_text(encoding="utf-8", errors="replace"))
+    if bad:
+        fail("the script looks like it may carry precomputed answers (" + "; ".join(bad) + "). "
+             "Models must learn from the training files only. See RULES in agent.txt.")
     try:
         import pandas  # noqa: F401
     except ImportError:

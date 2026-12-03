@@ -76,6 +76,10 @@ ANTI-CHEAT RULES
   - No internet lookup of the test rows or of their outcomes. No external data, no pretrained
     weights, no downloads: your script runs with the network switched off.
   - Train only on the files in this folder.
+  - No embedded data: keep train_predict.py / .R under 64 KB, with no compressed, encoded or
+    hard-coded data tables, no zlib / base64 / pickle / marshal (R: memDecompress, rawToChar) and
+    no exec / eval. submit and the offline re-run check this automatically and reject such scripts.
+  - Sealed scores far above every honest method are held until a human has read the code.
   - Stage 2 is enforced: every Top-10 or new-#1 run is re-executed offline from train_predict.py / .R.
     It must reproduce predictions.csv and is then scored on a sealed test set nobody has seen.
     Runs that do not reproduce (hard-coded, hand-edited or looked-up predictions) are rejected and

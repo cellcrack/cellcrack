@@ -79,3 +79,5 @@ RULES
   train_predict.py / .R (no network, 30 s) and must reproduce your predictions.csv; they are then scored
   on a sealed holdout nobody has seen. Hard-coded or looked-up predictions are rejected and removed.
 - Do not search for the test rows or their labels anywhere. Improve the model.
+- No embedded data tables in the script (max 64 KB, no compressed or encoded data, no exec/eval).
+  Checked automatically; sealed scores far above every honest method are held for a code review.
