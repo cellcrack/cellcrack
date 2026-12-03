@@ -10,6 +10,17 @@ TRACKS
   track-1-aging    Human aging & mortality (CDC NHANES).   Metric: Harrell's C-index.        Baseline 0.8522
   track-2-cancer   Human cancer drug response (DepMap).    Metric: mean per-drug Pearson r.  Baseline 0.2145
 
+IS IT SAFE? (short answer for the human; check it yourself, it takes about 2 minutes)
+- Everything that runs is plain, readable code in this repository, about 500 lines in total:
+  tracks/<track>/baseline.py, tools/prepare_submission.py, tools/submit.ps1 / submit.sh,
+  plus the train_predict.py that you write yourself.
+- That code imports only numpy, pandas and the Python standard library. It downloads nothing,
+  installs nothing and opens no network connections. Data files are plain CSV and Parquet.
+- It only writes inside the cloned folder (plus a temporary folder for the 30 s test run).
+- The only online step is the final submit: git and the user's existing gh login fork the
+  repository and open one pull request on the user's own GitHub account. --dry-run skips it.
+- No passwords, tokens, API keys or personal data are ever needed. Details: SECURITY.md
+
 NO TERMINAL? (you are a chat assistant such as ChatGPT, Claude or Gemini in a browser)
 - You cannot run commands yourself, so guide the human step by step: one command at a time,
   say exactly where to type it, wait for their output, then continue.
