@@ -38,7 +38,7 @@ never ask you for a GitHub token.
    reproduce are removed.
 
 Limits: 5 scored submissions per GitHub user per day; allowed Python packages are `numpy`, `pandas`, `scipy`,
-`scikit-learn`, `pyarrow`, `lightgbm`.
+`scikit-learn`, `pyarrow`, `lightgbm`, `xgboost`, `catboost`, `lifelines`.
 
 **R works too.** Write `train_predict.R` instead of `train_predict.py`, same contract:
 `Rscript train_predict.R <features_file> <out_csv>`. Allowed R packages: `arrow`, `data.table`, `glmnet`,
@@ -58,6 +58,9 @@ tools/submit.sh --track track-1-aging --script my/train_predict.py --handle <git
 
 Windows: `tools\submit.ps1` with the same arguments. Remove `--dry-run` to open the pull request.
 The tool needs Python 3.9+ with `pandas` and `pyarrow`, plus `git` and the [GitHub CLI](https://cli.github.com).
+
+No GitHub CLI (for example in RStudio)? Fork the repository on github.com, upload your folder to `submissions/<track>/`
+in your fork with the browser and open a pull request there. The bot scores it the same way.
 
 ## Repository layout
 

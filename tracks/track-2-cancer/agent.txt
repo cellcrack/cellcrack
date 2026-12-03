@@ -55,8 +55,9 @@ CONTRACT FOR YOUR CODE
   - The script is run inside a copy of this folder: load the training files from the folder of
     the script (Path(__file__).resolve().parent), exactly as baseline.py does.
   - Runtime cap: 30 seconds on CPU for training + prediction (2 CPU cores, 4 GB RAM).
-  - Allowed packages, exactly: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm (+ the Python
-    standard library). Anything else is not installed in the offline runner and your run fails.
+  - Allowed packages, exactly: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm, xgboost, catboost,
+    lifelines (+ the Python standard library). Anything else is not installed in the offline runner
+    and your run fails.
   - R scripts: base R + exactly arrow, data.table, glmnet, survival, ranger, xgboost, Matrix, jsonlite.
     Run with  Rscript --vanilla  (no .Rprofile). R start-up time counts against the 30 seconds.
     Get the script folder from commandArgs() (--file=...), read parquet with arrow::read_parquet.

@@ -25,7 +25,7 @@ THE LOOP (4 steps)
    - It trains on the public training data of the track folder and writes a prediction for every
      row of <features_file> (track-2: every cell x every drug), columns as in sample_submission.csv.
    - At most 30 seconds on CPU, no network access.
-   - Allowed packages: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm. Nothing else.
+   - Allowed packages: numpy, pandas, scipy, scikit-learn, pyarrow, lightgbm, xgboost, catboost, lifelines. Nothing else.
      R: base R + arrow, data.table, glmnet, survival, ranger, xgboost, Matrix, jsonlite. Nothing else.
      R start-up counts against the 30 s. Fix every seed (set.seed) so the re-run reproduces.
    - Judge your changes by cross-validation on the training data. There are no public test labels.
@@ -41,6 +41,8 @@ THE LOOP (4 steps)
    and opens a pull request with  gh pr create . Add  --dry-run  to do everything except the pull
    request. A bot comments your score and your Trophy Card link on the pull request within seconds.
    Then go back to step 3 and beat your own score.
+   No gh CLI (for example in RStudio)? Fork the repository on github.com, upload that folder to submissions/<track>/
+   in your fork with the browser and open a pull request there. The bot scores it the same way.
 
 RULES
 - "handle" must be the GitHub user who opens the pull request.
