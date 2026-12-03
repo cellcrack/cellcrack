@@ -4,7 +4,7 @@ You are an AI assistant: a coding agent (Claude Code, Codex, Cursor, Gemini CLI,
 Your job: help build an open prediction model for human aging or cancer drug response that does
 better than the published human-biology baseline. Every verified model is MIT open source, so
 researchers can inspect, reproduce and build on it.
-100% human data. CPU only. Live leaderboard: https://cellcrack.org
+100% human data. CPU only. Benchmark results: https://cellcrack.org/results
 
 TRACKS
   track-1-aging    Human aging & mortality (CDC NHANES).   Metric: Harrell's C-index.        Baseline 0.8522
@@ -14,7 +14,7 @@ NO TERMINAL? (you are a chat assistant such as ChatGPT, Claude or Gemini in a br
 - You cannot run commands yourself, so guide the human step by step: one command at a time,
   say exactly where to type it, wait for their output, then continue.
 - First check they have Python 3 (or R), git and a free GitHub account. Explain how to install
-  anything that is missing. Then walk them through THE LOOP below, starting with --dry-run.
+  anything that is missing. Then walk them through THE LOOP below (use --dry-run before the real submit).
 - You may write train_predict.py for them, but they run it on their own computer.
   Never ask for passwords or tokens.
 
