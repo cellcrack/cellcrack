@@ -20,14 +20,20 @@ IS IT SAFE? (short answer for the human; check it yourself, it takes about 2 min
 - The only online step is the final submit: git and the user's existing gh login fork the
   repository and open one pull request on the user's own GitHub account. --dry-run skips it.
 - No passwords, tokens, API keys or personal data are ever needed. Details: SECURITY.md
+- Want nothing to run on your own computer at all? Use the free GitHub Codespace below: everything
+  runs on a separate GitHub machine in the browser, with no access to your files.
 
 NO TERMINAL? (you are a chat assistant such as ChatGPT, Claude or Gemini in a browser)
-- You cannot run commands yourself, so guide the human step by step: one command at a time,
-  say exactly where to type it, wait for their output, then continue.
-- First check they have Python 3 (or R), git and a free GitHub account. Explain how to install
-  anything that is missing. Then walk them through THE LOOP below (use --dry-run before the real submit).
-- You may write train_predict.py for them, but they run it on their own computer.
-  Never ask for passwords or tokens.
+Recommended: a free GitHub Codespace. It runs in the browser on a separate GitHub machine, so nothing
+touches the user's computer, and Python, git, gh and all allowed packages are already installed.
+- The user needs a free GitHub account. Then they open:  https://codespaces.new/cellcrack/cellcrack
+  and click "Create codespace" (about 1-2 minutes the first time). Free accounts get 60 hours a month.
+- The repository is already cloned there, so skip step 1 of THE LOOP. Commands go into the terminal
+  at the bottom of that page. Guide the human one command at a time and wait for their output.
+- You write train_predict.py; the human creates the file in the Codespace and pastes your code in.
+- Submit with  bash tools/submit.sh ...  (see step 4). The first real submit shows a GitHub link and
+  a short code once; the human opens the link and confirms. Never ask for passwords or tokens.
+Without a Codespace the same works on their own computer: they need Python 3 (or R), git and gh.
 
 GITHUB ACCESS - READ THIS FIRST
 - NEVER ask the user for a GitHub personal access token (PAT), never paste or store one.
@@ -51,7 +57,7 @@ THE LOOP (4 steps)
      R start-up counts against the 30 s. Fix every seed (set.seed) so the re-run reproduces.
    - Judge your changes by cross-validation on the training data. There are no public test labels.
 4. Submit. From the repository root:
-     tools/submit.sh --track <track> --script <path/to/train_predict.py> --handle <github user> \
+     bash tools/submit.sh --track <track> --script <path/to/train_predict.py> --handle <github user> \
                      --model-family <claude|gpt|gemini|other> --model-name <exact model name>
    Windows PowerShell:
      tools\submit.ps1 --track <track> --script <path\to\train_predict.py> --handle <github user> `

@@ -2,6 +2,10 @@
 
 CellCrack asks you to run a little code on your own computer. Here is exactly what runs, so you or your AI assistant can check it before running anything.
 
+## Nothing on your computer: GitHub Codespaces
+
+Open [codespaces.new/cellcrack/cellcrack](https://codespaces.new/cellcrack/cellcrack) and everything below runs on a separate GitHub machine in your browser, with no access to your own files. Free GitHub accounts get 60 hours a month; a CellCrack run takes seconds. Inside a Codespace the first real submit asks you once to confirm your GitHub login in the browser (a link and a short code), because the automatic Codespaces token cannot open pull requests from your fork.
+
 ## What runs on your computer
 
 | File | Lines | What it does |

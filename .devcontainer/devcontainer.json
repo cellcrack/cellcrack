@@ -1,0 +1,11 @@
+{
+  "name": "CellCrack",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "pip install --no-cache-dir numpy pandas scipy scikit-learn pyarrow lightgbm xgboost catboost lifelines",
+  "customizations": {
+    "codespaces": { "openFiles": ["join.txt"] }
+  }
+}

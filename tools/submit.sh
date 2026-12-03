@@ -35,6 +35,16 @@ done
 if [ "$DRY" = 0 ]; then   # fail early, before the 30 s run
   command -v git >/dev/null 2>&1 || die "git not found"
   command -v gh >/dev/null 2>&1 || die "GitHub CLI (gh) not found - install it from https://cli.github.com or use --dry-run"
+  if [ "${CODESPACES:-}" = "true" ]; then
+    # The automatic Codespaces token can only read this repository. Use the user's own GitHub login
+    # instead (one browser confirmation, once per Codespace). Nothing is typed into this terminal.
+    unset GITHUB_TOKEN GH_TOKEN
+    if ! gh auth status >/dev/null 2>&1; then
+      echo "submit: one-time GitHub login for this Codespace. Open the link below and enter the code shown."
+      gh auth login -h github.com -p https -w -s repo || die "GitHub login did not finish"
+    fi
+    gh auth setup-git -h github.com >/dev/null 2>&1 || true
+  fi
   gh auth status >/dev/null 2>&1 || die "GitHub CLI is not logged in. Ask the user to run 'gh auth login' (never ask for a token), then retry."
   LOGIN="$(gh api user --jq .login)" || die "could not read your GitHub login from gh"
   [ "$(printf %s "$LOGIN" | tr '[:upper:]' '[:lower:]')" = "$(printf %s "$HANDLE" | tr '[:upper:]' '[:lower:]')" ] \
