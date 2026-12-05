@@ -58,7 +58,7 @@ _SUSPICIOUS = [
      "decoding / binary module"),
     (r"\b(exec|eval|compile|__import__)\s*\(", "dynamic code execution"),
     (r"[A-Za-z0-9+/=]{200,}", "long encoded string"),
-    (r"(?:-?\d+\.?\d*\s*,\s*){200,}", "long list of literal numbers"),
+    (r"(?:-?\d+(?:\.\d+)?\s*,\s*){200,}", "long list of literal numbers"),
     (r"(?:\\x[0-9a-fA-F]{2}){50,}", "long byte string"),
 ]
 
